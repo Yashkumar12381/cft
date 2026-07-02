@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Codeforces Rating-wise Solve Breakdown + Progress Tracker</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --border: #262b36;
+    --text: #e6e8eb;
+    --muted: #9aa3b2;
+    --accent: #4f8cff;
+    --green: #3ecf8e;
+    --green-bg: #123027;
+    --red: #ff6b6b;
+    --bar: #4f8cff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px;
+  }
+  .wrap { max-width: 940px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 14px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  input[type="text"] {
+    background: #10131a;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    width: 190px;
+  }
+  button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    align-self: flex-end;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .status { font-size: 13px; color: var(--muted); margin-bottom: 14px; min-height: 18px; }
+  .stat-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    flex: 1;
+    min-width: 140px;
+  }
+  .stat-card .num { font-size: 26px; font-weight: 700; color: var(--accent); }
+  .stat-card.green .num { color: var(--green); }
+  .stat-card .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .chart-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px 8px;
+    margin-bottom: 18px;
+  }
+  .chart-title { font-size: 13px; color: var(--muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 3px 4px;
+    border-radius: 4px;
+  }
+  .bar-row:hover { background: #1c2029; }
+  .bar-row.active { background: #1c2029; }
+  .bar-label { width: 46px; color: var(--muted); text-align: right; flex-shrink: 0; }
+  .bar-track {
+    flex: 1;
+    background: #10131a;
+    border-radius: 4px;
+    overflow: hidden;
+    height: 16px;
+    display: flex;
+  }
+  .bar-fill-solved { height: 100%; background: var(--green); }
+  .bar-fill-unsolved { height: 100%; background: var(--bar); }
+  .bar-count { width: 56px; color: var(--text); font-weight: 600; flex-shrink: 0; font-size: 11px; }
+  .bar-count .g { color: var(--green); }
+
+  .detail-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: none;
+  }
+  .detail-title { font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+  tr:hover td { background: #1c2029; }
+  tr.solved td { background: var(--green-bg); }
+  tr.solved:hover td { background: #17392e; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .tags { color: var(--muted); font-size: 11px; }
+  .check { color: var(--green); font-weight: 700; }
+  .error {
+    background: #2a1418;
+    border: 1px solid #4a2028;
+    color: var(--red);
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend { display:flex; gap:16px; font-size:12px; color:var(--muted); margin-bottom:14px; }
+  .legend span { display:flex; align-items:center; gap:6px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .dot.green { background: var(--green); }
+  .dot.blue { background: var(--bar); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Codeforces Rating-wise Solve Breakdown + Progress Tracker</h1>
+  <div class="sub">Pulls the reference user's solved problems (bucketed by rating), then checks which ones <strong>yash_lucifer</strong> has already solved too.</div>
+
+  <div class="controls">
+    <div class="field">
+      <label for="refHandle">Reference handle</label>
+      <input type="text" id="refHandle" value="Dominater069" />
+    </div>
+    <input type="hidden" id="myHandle" value="yash_lucifer" />
+    <button id="loadBtn">Fetch &amp; Compare</button>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div id="statRow"></div>
+
+  <div class="legend" id="legendRow" style="display:none;">
+    <span><span class="dot green"></span> You've also solved</span>
+    <span><span class="dot blue"></span> Not solved by you yet</span>
+  </div>
+
+  <div class="chart-panel" id="chartPanel" style="display:none;">
+    <div class="chart-title">Solved problems by rating (green portion = you've matched)</div>
+    <div id="chartBody"></div>
+    <div class="hint">Click any row to expand the problem list for that rating.</div>
+  </div>
+  <div class="detail-panel" id="detailPanel">
+    <div class="detail-title" id="detailTitle"></div>
+    <table><thead><tr>
+      <th></th><th>#</th><th>Problem</th><th>Link</th>
+    </tr></thead><tbody id="detailBody"></tbody></table>
+  </div>
+  <div id="errorBox"></div>
+</div>
+
+<script>
+const refHandleInput = document.getElementById('refHandle');
+const myHandleInput = document.getElementById('myHandle');
+const loadBtn = document.getElementById('loadBtn');
+const statusEl = document.getElementById('status');
+const statRow = document.getElementById('statRow');
+const legendRow = document.getElementById('legendRow');
+const chartPanel = document.getElementById('chartPanel');
+const chartBody = document.getElementById('chartBody');
+const detailPanel = document.getElementById('detailPanel');
+const detailTitle = document.getElementById('detailTitle');
+const detailBody = document.getElementById('detailBody');
+const errorBox = document.getElementById('errorBox');
+
+let ratingBuckets = new Map(); // rating -> array of problems (each with .youSolved bool)
+let activeRow = null;
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+async function fetchSolvedSet(handle) {
+  const res = await fetch(`https://codeforces.com/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=100000`);
+  if (!res.ok) throw new Error(`HTTP ${res.status} for handle "${handle}"`);
+  const data = await res.json();
+  if (data.status !== 'OK') throw new Error(`${data.comment || 'API FAILED'} (handle "${handle}")`);
+  return data.result;
+}
+
+function problemKey(p) {
+  return `${p.contestId ?? 'gym'}-${p.index}`;
+}
+
+async function loadData() {
+  const refHandle = refHandleInput.value.trim();
+  const myHandle = myHandleInput.value.trim();
+  if (!refHandle || !myHandle) { statusEl.textContent = 'Enter both handles.'; return; }
+
+  loadBtn.disabled = true;
+  statRow.innerHTML = '';
+  legendRow.style.display = 'none';
+  chartPanel.style.display = 'none';
+  detailPanel.style.display = 'none';
+  errorBox.innerHTML = '';
+  statusEl.textContent = `Fetching submissions for "${refHandle}" and "${myHandle}" ...`;
+
+  try {
+    const [refSubs, mySubs] = await Promise.all([
+      fetchSolvedSet(refHandle),
+      fetchSolvedSet(myHandle)
+    ]);
+
+    // Build my solved key-set
+    const mySolvedKeys = new Set();
+    for (const sub of mySubs) {
+      if (sub.verdict !== 'OK') continue;
+      mySolvedKeys.add(problemKey(sub.problem));
+    }
+
+    // Build reference buckets
+    const solvedKeys = new Set();
+    ratingBuckets = new Map();
+    let unratedSolved = 0;
+    let totalSolved = 0;
+    let totalMatched = 0;
+
+    for (const sub of refSubs) {
+      if (sub.verdict !== 'OK') continue;
+      const p = sub.problem;
+      const key = problemKey(p) + '-' + p.name;
+      if (solvedKeys.has(key)) continue;
+      solvedKeys.add(key);
+      totalSolved++;
+
+      const youSolved = mySolvedKeys.has(problemKey(p));
+      if (youSolved) totalMatched++;
+
+      if (p.rating) {
+        if (!ratingBuckets.has(p.rating)) ratingBuckets.set(p.rating, []);
+        ratingBuckets.get(p.rating).push({
+          name: p.name,
+          contestId: p.contestId,
+          index: p.index,
+          rating: p.rating,
+          tags: p.tags || [],
+          time: sub.creationTimeUnix,
+          youSolved
+        });
+      } else {
+        unratedSolved++;
+      }
+    }
+
+    statusEl.textContent = `Done. ${refHandle}: ${refSubs.length.toLocaleString()} submissions scanned · ${myHandle}: ${mySubs.length.toLocaleString()} submissions scanned.`;
+
+    statRow.innerHTML = `<div class="stat-row">
+      <div class="stat-card"><div class="num">${totalSolved}</div><div class="lbl">${escapeHtml(refHandle)}'s total rated solves</div></div>
+      <div class="stat-card green"><div class="num">${totalMatched}</div><div class="lbl">Already matched by ${escapeHtml(myHandle)}</div></div>
+      <div class="stat-card"><div class="num">${totalSolved - totalMatched}</div><div class="lbl">Still open for you to solve</div></div>
+    </div>`;
+
+    legendRow.style.display = 'flex';
+
+    const sortedRatings = Array.from(ratingBuckets.keys()).sort((a, b) => a - b);
+    const maxCount = Math.max(...sortedRatings.map(r => ratingBuckets.get(r).length));
+
+    let chartHtml = '';
+    sortedRatings.forEach(rating => {
+      const list = ratingBuckets.get(rating);
+      const count = list.length;
+      const matched = list.filter(p => p.youSolved).length;
+      const pctTotal = Math.max(2, (count / maxCount) * 100);
+      const pctSolved = count > 0 ? (matched / count) * 100 : 0;
+      chartHtml += `<div class="bar-row" data-rating="${rating}">
+        <div class="bar-label">${rating}</div>
+        <div class="bar-track" style="width:${pctTotal}%">
+          <div class="bar-fill-solved" style="width:${pctSolved}%"></div>
+          <div class="bar-fill-unsolved" style="width:${100 - pctSolved}%"></div>
+        </div>
+        <div class="bar-count"><span class="g">${matched}</span>/${count}</div>
+      </div>`;
+    });
+    chartBody.innerHTML = chartHtml;
+    chartPanel.style.display = 'block';
+
+    document.querySelectorAll('.bar-row').forEach(row => {
+      row.addEventListener('click', () => showDetail(parseInt(row.dataset.rating, 10), row, myHandle));
+    });
+
+  } catch (err) {
+    statusEl.textContent = '';
+    errorBox.innerHTML = `<div class="error">
+      Couldn't fetch data: ${escapeHtml(err.message)}.<br/><br/>
+      This can happen if your browser blocks the cross-origin request to codeforces.com,
+      or if one of the handles doesn't exist. Double check both handles and try again.
+    </div>`;
+  } finally {
+    loadBtn.disabled = false;
+  }
+}
+
+function showDetail(rating, rowEl, myHandle) {
+  if (activeRow) activeRow.classList.remove('active');
+  rowEl.classList.add('active');
+  activeRow = rowEl;
+
+  const list = ratingBuckets.get(rating).slice().sort((a, b) => b.youSolved - a.youSolved || a.time - b.time);
+  const matched = list.filter(p => p.youSolved).length;
+  detailTitle.textContent = `Rating ${rating} — ${list.length} problems (${matched} already solved by ${myHandle})`;
+
+  let html = '';
+  list.forEach((p, i) => {
+    const url = `https://codeforces.com/problemset/problem/${p.contestId}/${p.index}`;
+    html += `<tr class="${p.youSolved ? 'solved' : ''}">
+      <td>${p.youSolved ? '<span class="check">✓</span>' : ''}</td>
+      <td>${i + 1}</td>
+      <td>${p.contestId}${p.index} — ${escapeHtml(p.name)}</td>
+      <td><a href="${url}" target="_blank" rel="noopener">open ↗</a></td>
+    </tr>`;
+  });
+  detailBody.innerHTML = html;
+  detailPanel.style.display = 'block';
+  detailPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+loadBtn.addEventListener('click', loadData);
+window.addEventListener('DOMContentLoaded', loadData);
+</script>
+</body>
+</html>
